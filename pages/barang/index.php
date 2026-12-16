@@ -303,7 +303,9 @@ $orderButtonClass = $activeOrderCount > 0 ? 'btn-primary' : 'btn-outline-primary
             <?php if ($items !== []): ?>
                 <div class="d-grid gap-3" id="barangCardList">
                     <?php foreach ($items as $item): ?>
-                        <?php Component::include('common/card-long', $item) ?>
+                        <?php Component::include('common/card-long', array_merge($item, [
+                            'detailUrl' => route('/barang/detail?id=' . (int) $item['id'] . '&back=' . rawurlencode('/barang')),
+                        ])); ?>
                     <?php endforeach; ?>
                 </div>
             <?php else: ?>

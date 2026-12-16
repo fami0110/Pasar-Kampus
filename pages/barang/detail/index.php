@@ -14,6 +14,9 @@ if (!$product) {
     redirect('/explore', 302);
 }
 
+$backPath = redirect_target($_GET['back'] ?? '');
+$backUrl = route($backPath !== '' ? $backPath : '/explore');
+
 $dbProductId = (int) $product['id'];
 $buyerId = $session['user_id'] ?? null;
 $isOwner = $isLoggedIn && $buyerId !== null && (int) $product['user_id'] === (int) $buyerId;
@@ -90,7 +93,7 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
 
 <main class="container pt-4 pb-5" id="detailPage">
     <?php Component::flush() ?>
-    <a class="btn btn-outline-secondary d-inline-flex align-items-center px-3 gap-2" href="<?= esc(route('/barang')) ?>">
+    <a class="btn btn-outline-secondary d-inline-flex align-items-center px-3 gap-2" href="<?= esc($backUrl) ?>">
         <i data-lucide="arrow-left" class="pk-icon" aria-hidden="true"></i>
         <span>Kembali</span>
     </a>
