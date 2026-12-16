@@ -559,6 +559,19 @@ img {
 #avatarModal .modal-body {
 	padding: 0;
 }
+
+/* The <form> wraps modal-body + modal-footer, so it has to pass the scrollable
+   dialog's height budget down to the body instead of growing past it (otherwise
+   the content is clipped by .modal-content's overflow:hidden and never scrolls). */
+.modal-dialog-scrollable .modal-content > form {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.modal-dialog-scrollable .modal-content > form > .modal-body {
+	min-height: 0;
+}
 /* Bootstrap's .btn/.d-flex display rules outrank the UA [hidden] rule. */
 #avatarModal [hidden] {
 	display: none !important;
