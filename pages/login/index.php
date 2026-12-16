@@ -58,7 +58,6 @@ $email = esc($_POST['email'] ?? '');
                                 <input class="form-check-input m-0" type="checkbox" id="loginRemember" checked>
                                 <span class="form-check-label text-secondary">Tetap Login</span>
                             </label>
-                            <a class="fw-semibold" href="#" onclick="alert('Fitur reset password (Demo)'); return false;">Lupa Password?</a>
                         </div>
                     </div>
                 </fieldset>
