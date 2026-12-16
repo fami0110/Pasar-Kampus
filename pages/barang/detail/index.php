@@ -78,11 +78,10 @@ $recommendations = DB::fetchAll(DB::query(
     [$dbProductId, (int) ($buyerId ?? 0), $preferredIds, (string) random_int(100000, 999999)]
 ));
 
-$conditionBadge = [1 => 'text-bg-secondary', 2 => 'text-bg-primary', 3 => 'text-bg-success', 4 => 'text-bg-warning'];
-$conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 4];
 ?>
 
 <?php Component::flush() ?>
+<link rel="stylesheet" href="<?= asset('css/card.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/detail.css') ?>">
 <?php $styles = Component::endFlush() ?>
 
@@ -290,24 +289,22 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
 
     <section class="pk-rec" aria-labelledby="rekomendasiTitle">
         <h2 class="pk-rec__title" id="rekomendasiTitle">Kamu mungkin juga suka</h2>
-        <div class="pk-rec__grid">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
             <?php foreach ($recommendations as $item): ?>
-                <?php
-                $recLevel = $conditionByLabel[(string) $item['condition']] ?? 3;
-                $recPrice = (int) $item['price'];
-                $recOriginal = (int) $item['original_price'];
-                ?>
-                <a class="pk-rec__card" href="<?= esc(route('/barang/detail?id=' . (int) $item['id'])) ?>">
-                    <div class="pk-rec__media">
-                        <img src="<?= esc(Storage::resolve((string) $item['image'])) ?>" alt="" loading="lazy">
-                        <span class="badge <?= esc($conditionBadge[$recLevel]) ?> position-absolute top-0 start-0 m-2"><?= esc((string) $item['condition']) ?></span>
-                    </div>
-                    <div class="pk-rec__body">
-                        <p class="pk-rec__name"><?= esc((string) $item['title']) ?></p>
-                        <p class="pk-rec__loc"><i data-lucide="map-pin" aria-hidden="true"></i><span><?= esc((string) $item['location']) ?></span></p>
-                        <p class="pk-rec__price"><?= esc(format_rupiah($recPrice)) ?><?php if ($recOriginal > $recPrice): ?> <s><?= esc(format_rupiah($recOriginal)) ?></s><?php endif; ?></p>
-                    </div>
-                </a>
+                <div class="col">
+                    <?php Component::include('common/card', [
+                        'id' => $item['id'],
+                        'title' => $item['title'],
+                        'description' => $item['short_desc'] ?? $item['description'] ?? '',
+                        'category' => $item['category'] ?? '',
+                        'location' => $item['location'] ?? '',
+                        'condition' => $item['condition'] ?? '',
+                        'o_price' => $item['original_price'] ?? '',
+                        'price' => $item['price'] ?? '',
+                        'foto' => $item['image'] ?? '',
+                        'sold' => in_array((string) ($item['lifecycle'] ?? ''), ['Appointment', 'Pickup', 'Done'], true),
+                    ]); ?>
+                </div>
             <?php endforeach; ?>
         </div>
     </section>
