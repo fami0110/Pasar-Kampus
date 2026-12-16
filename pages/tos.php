@@ -89,7 +89,7 @@ declare(strict_types=1);
                     </div>
                     <div class="card-body">
                         <p class="mb-0">
-                            Pengguna dapat melaporkan indikasi kecurangan, penipuan, atau akun bermasalah melalui fitur <em>Report</em> dengan menyertakan lampiran foto bukti. Superadmin berhak melakukan peninjauan dan mengambil tindakan tegas berupa penurunan tayang barang, penangguhan akun (<em>suspend</em>), hingga pemblokiran permanen (<em>ban</em>). Penangguhan akun (<em>suspend</em>) bersifat sementara dan otomatis berakhir setelah 2 minggu; pemblokiran permanen (<em>ban</em>) tidak memiliki batas waktu.
+                            Pengguna dapat melaporkan indikasi kecurangan, penipuan, atau akun bermasalah melalui fitur <em>Report</em> dengan menyertakan lampiran foto bukti. Superadmin berhak melakukan peninjauan dan mengambil tindakan tegas berupa penurunan tayang barang, penangguhan akun (<em>suspend</em>), hingga pemblokiran permanen (<em>ban</em>). Penangguhan akun (<em>suspend</em>) bersifat sementara dan otomatis berakhir setelah 2 minggu; pemblokiran permanen (<em>ban</em>) tidak memiliki batas waktu. Selama akun berstatus <em>suspend</em> atau <em>ban</em>, seluruh barang milik akun tersebut tidak ditampilkan pada katalog (beranda dan halaman eksplorasi) hingga status akun kembali aktif.
                         </p>
                     </div>
                 </div>

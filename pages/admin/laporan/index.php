@@ -63,7 +63,8 @@ Component::include('admin/header', [
                     <div class="mb-3"><span class="form-label">Bukti Foto Pengaduan</span>
                         <div id="tinjauEvidenceGallery" class="d-flex flex-wrap gap-2"></div>
                     </div>
-                    <div class="mb-3"><span class="form-label">Tindakan Admin</span>
+                    <div class="mb-3 rounded-3 bg-body-tertiary p-3">
+                        <span class="form-label d-block mb-3 fw-bold">Tindakan Admin</span>
                         <div class="d-flex flex-column gap-2">
                             <div class="form-check">
                                 <input type="radio" class="form-check-input" name="decision" value="Abaikan" id="decisionAbaikan" required>

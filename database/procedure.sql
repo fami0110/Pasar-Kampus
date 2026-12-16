@@ -635,7 +635,9 @@ LANGUAGE sql STABLE
 AS $$
     SELECT d.id
     FROM v_product_display d
-    WHERE d.listing_status = 'Tersedia'
+    JOIN users u ON u.user_id = d.user_id
+    WHERE u.account_status = 'Aktif'
+      AND d.listing_status = 'Tersedia'
       AND d.lifecycle <> 'Done'
       AND (p_search IS NULL OR TRIM(p_search) = ''
            OR d.title ILIKE '%' || TRIM(p_search) || '%'
