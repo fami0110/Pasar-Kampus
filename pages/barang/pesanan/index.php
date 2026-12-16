@@ -170,12 +170,11 @@ $actionMap = [
 
     <div class="pk-catalog-layout<?= $sidebarHidden ? ' is-sidebar-hidden' : '' ?>" id="catalogLayout">
         <aside class="pk-catalog-sidebar">
-            <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="catalogSidebar" aria-labelledby="riwayatSidebarLabel">
-                <div class="offcanvas-header">
-                    <h2 class="offcanvas-title h5 mb-0" id="riwayatSidebarLabel">Filter Transaksi</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#catalogSidebar" aria-label="Tutup filter"></button>
-                </div>
+            <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="catalogSidebar" aria-label="Filter Transaksi">
                 <div class="offcanvas-body">
+                    <div class="d-flex justify-content-end d-lg-none mb-3">
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#catalogSidebar" aria-label="Tutup filter"></button>
+                    </div>
                     <form id="catalogFilterForm" method="GET" action="<?= esc(route('/barang/pesanan')) ?>" class="d-flex flex-column gap-4">
                         <div>
                             <label class="form-label small fw-semibold" for="riwayatStatus">Status</label>

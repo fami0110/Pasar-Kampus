@@ -72,6 +72,10 @@
 	}
 }
 
+/* Mobile offcanvas must clear the sticky navbar (z-index 1050) so the close button is tappable. */
+.pk-catalog-sidebar .offcanvas-lg {
+	--bs-offcanvas-zindex: 1055;
+}
 /* Desktop shell: sidebar column that slides shut when the filter toggle is pressed. */
 .pk-catalog-layout {
 	display: grid;
