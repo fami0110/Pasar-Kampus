@@ -355,7 +355,9 @@ SELECT
     seller.district AS seller_district,
     seller.subdistrict AS seller_subdistrict,
     i.invoice_id,
-    i.created_at AS invoiced_at
+    i.created_at AS invoiced_at,
+    seller.default_lat AS seller_default_lat,
+    seller.default_lng AS seller_default_lng
 FROM purchase pu
 JOIN products p ON p.product_id = pu.product_id
 LEFT JOIN invoice i ON i.purchase_id = pu.purchase_id
@@ -379,6 +381,8 @@ LEFT JOIN LATERAL (
         NULLIF(TRIM(att.file_path), '') AS avatar,
         NULLIF(TRIM(prof.district), '') AS district,
         NULLIF(TRIM(prof.subdistrict), '') AS subdistrict,
+        prof.default_lat,
+        prof.default_lng,
         COALESCE(
             NULLIF(CONCAT_WS(', ',
                 NULLIF(TRIM(prof.district), ''),

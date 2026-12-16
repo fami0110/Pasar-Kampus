@@ -43,9 +43,6 @@ if ($isLoggedIn) {
     }
 }
 
-$wa = preg_replace('/\D/', '', (string) $product['seller_phone']);
-$wa = str_starts_with($wa, '0') ? '62' . substr($wa, 1) : $wa;
-
 $price = (int) $product['price'];
 $originalPrice = (int) $product['original_price'];
 $minOffer = (int) ceil($price * 0.5);
@@ -212,8 +209,8 @@ $conditionByLabel = ['Bekas' => 1, 'Cukup' => 2, 'Baik' => 3, 'Sangat Bagus' => 
                         </div>
                         <div class="row g-2 mt-3">
                             <div class="col-12 d-grid">
-                                <a class="btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2" href="https://wa.me/<?= esc($wa) ?>?text=<?= esc(rawurlencode('Halo, saya sudah mengajukan pembelian untuk ' . (string) $product['title'] . ' di PasarKampus.')) ?>" target="_blank" rel="noopener">
-                                    <i data-lucide="message-circle" class="pk-icon" aria-hidden="true"></i><span>Kontak Penjual</span>
+                                <a class="btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2" href="<?= esc(route('/pesanan/detail?id=' . $viewerPurchaseId)) ?>">
+                                    <i data-lucide="receipt-text" class="pk-icon" aria-hidden="true"></i><span>Detail Pembelian</span>
                                 </a>
                             </div>
                         </div>

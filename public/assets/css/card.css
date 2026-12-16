@@ -36,6 +36,10 @@
 .product-card--sold .product-card__img {
 	filter: grayscale(1);
 }
+.product-card--sold .card-body,
+.product-card--sold .card-footer {
+	background-color: var(--bs-tertiary-bg);
+}
 
 .product-card__badge {
 	--bs-badge-font-size: .68rem;

@@ -21,6 +21,10 @@
 		const defaultLng = Number(body.dataset.defaultLng);
 		const initialLat = body.dataset.lat === '' ? null : Number(body.dataset.lat);
 		const initialLng = body.dataset.lng === '' ? null : Number(body.dataset.lng);
+		const profileLat = body.dataset.profileLat === '' ? null : Number(body.dataset.profileLat);
+		const profileLng = body.dataset.profileLng === '' ? null : Number(body.dataset.profileLng);
+		const hasProfilePoint = profileLat !== null && profileLng !== null
+			&& Number.isFinite(profileLat) && Number.isFinite(profileLng);
 		const areaQuery = (body.dataset.areaQuery || '').trim();
 		let marker = null;
 		let areaLayer = null;
@@ -181,7 +185,7 @@
 			};
 
 			const loadArea = () => {
-				setHint('Memuat area penjual...');
+				if (!userPicked) setHint('Memuat area penjual...');
 				areaRequest = fetch(body.dataset.geocode + '?area=1&q=' + encodeURIComponent(areaQuery))
 					.then((response) => (response.ok ? response.json() : Promise.reject(new Error('area'))))
 					.then((data) => {
@@ -196,6 +200,10 @@
 
 			if (hasPoint) {
 				setPoint(initialLat, initialLng, true);
+			} else if (editable && hasProfilePoint) {
+				userPicked = true;
+				applyPoint(profileLat, profileLng, true);
+				setHint('Titik temu diisi otomatis dari lokasi profil kamu. Geser penanda atau klik peta untuk menyesuaikan.');
 			} else {
 				setHint('Titik temu belum ditentukan. Klik peta atau cari alamat untuk menandainya.');
 			}

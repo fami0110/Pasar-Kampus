@@ -65,6 +65,10 @@ if ($sellerAreaQuery !== '') {
     $sellerAreaQuery .= ', Malang, Jawa Timur, Indonesia';
 }
 
+$sellerDefaultLat = $purchase['seller_default_lat'] ?? null;
+$sellerDefaultLng = $purchase['seller_default_lng'] ?? null;
+$hasSellerDefaultLocation = $sellerDefaultLat !== null && $sellerDefaultLng !== null;
+
 $datetime = static fn (string $value): string => format_tanggal($value) . ' - ' . date('H:i', strtotime($value));
 
 $statusMeta = [
@@ -195,6 +199,8 @@ $waText = rawurlencode('Halo ' . $party['name'] . ', saya terkait transaksi ' . 
                         data-lat="<?= $meetingSet ? esc((string) $purchase['meeting_lat']) : '' ?>"
                         data-lng="<?= $meetingSet ? esc((string) $purchase['meeting_lng']) : '' ?>"
                         data-default-lat="-7.9666" data-default-lng="112.6326"
+                        data-profile-lat="<?= $hasSellerDefaultLocation ? esc((string) $sellerDefaultLat) : '' ?>"
+                        data-profile-lng="<?= $hasSellerDefaultLocation ? esc((string) $sellerDefaultLng) : '' ?>"
                         data-area-query="<?= esc($sellerAreaQuery) ?>"
                         data-geocode="<?= esc(route('/pesanan/geocode')) ?>">
                         <?php if ($meetingSet): ?>

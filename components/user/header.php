@@ -115,6 +115,7 @@ if ($isLoggedIn && !$isAdmin) {
 }
 
 $sellerHasActivity = $notifications['seller_offer'] || $notifications['seller_order'];
+$avatarHasActivity = $sellerHasActivity || $notifications['counter_offer'];
 
 $accountItems = $isAdmin
     ? [
@@ -203,10 +204,13 @@ $accountItems = $isAdmin
                 <?php endif; ?>
                 <?php if ($isLoggedIn): ?>
                     <div class="dropdown">
-                        <button type="button" class="pk-avatar-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu profil">
+                        <button type="button" class="pk-avatar-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu profil<?= $avatarHasActivity ? ', ada notifikasi di Barang Saya atau Tawaran Saya' : '' ?>">
                             <span class="pk-avatar">
                                 <img src="<?= esc($avatarUrl) ?>" alt="Foto profil <?= esc($profileName) ?>">
                             </span>
+                            <?php if ($avatarHasActivity): ?>
+                                <span class="pk-dot pk-avatar-btn__dot" aria-hidden="true"></span>
+                            <?php endif; ?>
                         </button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <div class="px-3 pt-1 pb-2 border-bottom">
