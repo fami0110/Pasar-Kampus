@@ -367,7 +367,7 @@ if ($totalPages <= 7) {
                                 'o_price' => $item['original_price'] ?? '',
                                 'price' => $item['price'] ?? '',
                                 'foto' => $item['image'] ?? '',
-                                'sold' => ($item['lifecycle'] ?? '') === 'Done',
+                                'sold' => in_array((string) ($item['lifecycle'] ?? ''), ['Appointment', 'Pickup', 'Done'], true),
                             ]); ?>
                         </div>
                     <?php endforeach; ?>

@@ -98,7 +98,7 @@ $barang = DB::fetchAll(DB::query(
                             "o_price" => $item['original_price'],
                             "price" => $item['price'],
                             "foto" => $item['image'],
-                            "sold" => ($item['lifecycle'] ?? '') === 'Done',
+                            "sold" => in_array((string) ($item['lifecycle'] ?? ''), ['Appointment', 'Pickup', 'Done'], true),
                         ]);
                         ?>
                     <?php endforeach; ?>

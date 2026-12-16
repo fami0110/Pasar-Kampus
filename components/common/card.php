@@ -57,7 +57,7 @@ $detailUrl = route('/barang/detail?id=' . urlencode((string) $id));
 			<span class="fw-bold product-card__price"><?= esc($formattedPrice) ?></span>
 		</div>
 		<?php if ($sold): ?>
-			<button type="button" class="btn btn-primary product-card__action" disabled>Detail</button>
+			<button type="button" class="btn btn-primary product-card__action" disabled>Terjual</button>
 		<?php else: ?>
 			<a href="<?= $detailUrl ?>" class="btn btn-primary product-card__action">
 				Detail
