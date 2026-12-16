@@ -56,7 +56,7 @@ function update_profile(): string
     global $userId;
 
     $data = ['preferences' => $_POST['preferences'] ?? null];
-    foreach (['name', 'phone', 'campus', 'student_number', 'subdistrict', 'district'] as $field) {
+    foreach (['name', 'phone', 'campus', 'student_number', 'subdistrict', 'district', 'location_lat', 'location_lng'] as $field) {
         $value = $_POST[$field] ?? null;
         $data[$field] = is_string($value) ? trim($value) : $value;
     }
@@ -101,6 +101,17 @@ function update_profile(): string
         }
     }
 
+    $lat = $data['location_lat'] ?? '';
+    $lng = $data['location_lng'] ?? '';
+    if (($lat === '') !== ($lng === '')) {
+        throw new InvalidArgumentException('Lokasi tidak lengkap.');
+    }
+    if ($lat !== '' && (!is_numeric($lat) || !is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180)) {
+        throw new InvalidArgumentException('Lokasi tidak valid.');
+    }
+    $defaultLat = $lat === '' ? null : (float) $lat;
+    $defaultLng = $lng === '' ? null : (float) $lng;
+
     $existing = DB::fetch(DB::query('SELECT profile_id, attachment_id FROM user_profiles WHERE user_id = ? ORDER BY profile_id DESC LIMIT 1', [$userId]));
 
     $conflict = DB::fetch(DB::query(
@@ -116,14 +127,14 @@ function update_profile(): string
     try {
         if ($existing) {
             DB::query(
-                'UPDATE user_profiles SET name = ?, phone = ?, campus = ?, student_number = ?, subdistrict = ?, district = ?, updated_at = CURRENT_TIMESTAMP WHERE profile_id = ?',
-                [$name, $phone, $campus, $studentNumber, $subdistrict, $district, (int) $existing['profile_id']]
+                'UPDATE user_profiles SET name = ?, phone = ?, campus = ?, student_number = ?, subdistrict = ?, district = ?, default_lat = ?, default_lng = ?, updated_at = CURRENT_TIMESTAMP WHERE profile_id = ?',
+                [$name, $phone, $campus, $studentNumber, $subdistrict, $district, $defaultLat, $defaultLng, (int) $existing['profile_id']]
             );
             $profileId = (int) $existing['profile_id'];
         } else {
             $row = DB::fetch(DB::query(
-                'INSERT INTO user_profiles (user_id, attachment_id, name, phone, campus, student_number, subdistrict, district) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING profile_id',
-                [$userId, null, $name, $phone, $campus, $studentNumber, $subdistrict, $district]
+                'INSERT INTO user_profiles (user_id, attachment_id, name, phone, campus, student_number, subdistrict, district, default_lat, default_lng) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING profile_id',
+                [$userId, null, $name, $phone, $campus, $studentNumber, $subdistrict, $district, $defaultLat, $defaultLng]
             ));
             $profileId = (int) $row['profile_id'];
         }
@@ -286,7 +297,7 @@ function handle(): void
         flash('error', $error->getMessage());
     } catch (PDOException $error) {
         error_log($error->getMessage());
-        flash('error', 'Terjadi kesalahan database.');
+        flash('error', db_message($error));
     } catch (Throwable $error) {
         error_log($error->getMessage());
         flash('error', 'Terjadi kesalahan server.');

@@ -169,7 +169,7 @@ function handle(): void
         redirect('/my', 303);
     } catch (PDOException $error) {
         error_log($error->getMessage());
-        flash('error', 'Terjadi kesalahan database.');
+        flash('error', db_message($error));
         redirect('/my', 303);
     } catch (Throwable $error) {
         error_log($error->getMessage());

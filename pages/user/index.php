@@ -10,6 +10,8 @@ $profile = DB::fetch(DB::query(
             p.student_number,
             p.subdistrict,
             p.district,
+            p.default_lat,
+            p.default_lng,
             avatar.file_path AS avatar_url,
             COALESCE((
                 SELECT json_agg(up.category_id ORDER BY up.category_id)
@@ -29,6 +31,10 @@ $profile = DB::fetch(DB::query(
     [$userId]
 )) ?: [];
 
+$profileLat = $profile['default_lat'] ?? null;
+$profileLng = $profile['default_lng'] ?? null;
+$hasLocation = $profileLat !== null && $profileLng !== null;
+
 $categories = DB::query(
     'SELECT categories_id AS id, category_name AS name FROM categories ORDER BY category_name',
     [],
@@ -42,7 +48,11 @@ $hasAvatar = $avatarUrl !== '';
 $avatarUrl = $hasAvatar ? Storage::resolve($avatarUrl) : asset('img/profile-placeholder.webp');
 ?>
 
-<?php Component::include('user/header', ['title' => 'Profil Saya']); ?>
+<?php Component::flush() ?>
+<link rel="stylesheet" href="<?= asset('css/lib/leaflet.css') ?>">
+<?php $styles = Component::endFlush() ?>
+
+<?php Component::include('user/header', ['title' => 'Profil Saya', 'styles' => $styles]); ?>
 
 <main class="container py-4 py-lg-5">
     <?php Component::include("common/banner", [
@@ -152,6 +162,26 @@ $avatarUrl = $hasAvatar ? Storage::resolve($avatarUrl) : asset('img/profile-plac
                         <input type="hidden" name="subdistrict" id="subdistrictValue" value="<?= esc((string) ($profile['subdistrict'] ?? '')) ?>">
                     </div>
                 </div>
+
+                <div class="col-12">
+                    <div class="form-label fw-semibold small">Lokasi Default</div>
+                    <p class="small text-body-secondary mb-2">Opsional. Tandai titik yang biasa kamu pakai untuk COD.</p>
+                    <div id="profileMap"
+                         class="border rounded-3 overflow-hidden position-relative z-0"
+                         style="height: 300px"
+                         role="application"
+                         aria-label="Peta lokasi default"
+                         data-lat="<?= $hasLocation ? esc((string) $profileLat) : '' ?>"
+                         data-lng="<?= $hasLocation ? esc((string) $profileLng) : '' ?>"
+                         data-default-lat="-7.9666"
+                         data-default-lng="112.6326"
+                         data-geocode="<?= esc(route('/pesanan/geocode')) ?>"></div>
+                    <p class="small text-body-secondary mt-2 mb-0" id="profileMapArea" hidden></p>
+                    <p class="small text-body-secondary mb-0" id="profileMapHint" aria-live="polite">Belum ada titik. Klik peta untuk menandai.</p>
+                    <input type="hidden" name="location_lat" id="profileMapLat" value="<?= $hasLocation ? esc((string) $profileLat) : '' ?>">
+                    <input type="hidden" name="location_lng" id="profileMapLng" value="<?= $hasLocation ? esc((string) $profileLng) : '' ?>">
+                    <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="profileMapClear"<?= $hasLocation ? '' : ' hidden' ?>>Hapus titik</button>
+                </div>
             </div>
         </div>
 
@@ -236,6 +266,7 @@ $avatarUrl = $hasAvatar ? Storage::resolve($avatarUrl) : asset('img/profile-plac
 <?php Component::flush(); ?>
 <script src="<?= asset('js/lib/cropper.min.js') ?>"></script>
 <script type="application/json" id="campusData"><?= json_encode($campuses, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+<script src="<?= asset('js/lib/leaflet.min.js') ?>"></script>
 <script src="<?= asset('js/combobox.js') ?>"></script>
 <script src="<?= asset('js/profile.js') ?>"></script>
 <?php $scripts = Component::endFlush(); ?>

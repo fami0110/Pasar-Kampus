@@ -1,7 +1,16 @@
 <?php
 
+function debug_enabled(): bool
+{
+    return defined('APP_DEBUG') && APP_DEBUG === true;
+}
+
 function debug_wrapper(callable $callback, mixed ...$args): void
 {
+    if (!debug_enabled()) {
+        return;
+    }
+
     $id = 'dbg_' . uniqid();
     ob_start();
     $callback(...$args);
@@ -19,6 +28,10 @@ function d(mixed $data): void
 
 function dd(mixed $data): void
 {
+    if (!debug_enabled()) {
+        return;
+    }
+
     debug_wrapper("print_r", $data);
     die;
 }
@@ -29,6 +42,10 @@ function v(mixed $data): void
 }
 function vd(mixed $data): void
 {
+    if (!debug_enabled()) {
+        return;
+    }
+
     debug_wrapper("var_dump", $data);
     die;
 }

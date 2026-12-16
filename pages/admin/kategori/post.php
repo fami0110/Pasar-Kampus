@@ -81,7 +81,7 @@ function handle(): void
         flash('error', $error->getMessage());
     } catch (PDOException $error) {
         error_log($error->getMessage());
-        flash('error', 'Terjadi kesalahan database.');
+        flash('error', db_message($error));
     } catch (Throwable $error) {
         error_log($error->getMessage());
         flash('error', 'Terjadi kesalahan server.');

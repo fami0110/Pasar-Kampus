@@ -27,7 +27,9 @@ class DB
 
 			self::$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 		} catch (PDOException $e) {
-			die("Koneksi database gagal: " . $e->getMessage());
+			error_log('Koneksi database gagal: ' . $e->getMessage());
+			$detail = (defined('DB_DEBUG') && DB_DEBUG === true) ? ': ' . $e->getMessage() : '.';
+			die('Koneksi database gagal' . $detail);
 		}
 
 		return self::$pdo;
@@ -52,6 +54,10 @@ class DB
 	{
 		if ($callback !== null && !in_array($callback, ['fetch', 'fetchAll', 'fetchColumn'], true)) {
 			throw new InvalidArgumentException('Callback must be fetch, fetchAll, or fetchColumn.');
+		}
+
+		if (defined('DB_DEBUG') && DB_DEBUG === true) {
+			error_log('[SQL] ' . $query . ' ' . json_encode($bind, JSON_UNESCAPED_UNICODE));
 		}
 
 		$stmt = self::connection()->prepare($query);

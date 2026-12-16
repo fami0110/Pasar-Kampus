@@ -23,6 +23,21 @@ if ($appUrl === false || $appUrl === null) {
 }
 define('BASEURL', (string) $appUrl);
 
+// Debug switches (APP_DEBUG: PHP errors + d/dd/v/vd, DB_DEBUG: SQL logging + PDO detail)
+define('APP_DEBUG', filter_var($_ENV['APP_DEBUG'] ?? getenv('APP_DEBUG'), FILTER_VALIDATE_BOOLEAN));
+define('DB_DEBUG', filter_var($_ENV['DB_DEBUG'] ?? getenv('DB_DEBUG'), FILTER_VALIDATE_BOOLEAN));
+
+if (APP_DEBUG) {
+    ini_set('display_errors', '1');
+    ini_set('display_startup_errors', '1');
+    error_reporting(E_ALL);
+} else {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+    ini_set('log_errors', '1');
+    error_reporting(E_ALL & ~E_DEPRECATED);
+}
+
 // Require Core Modules
 require_once BASE_PATH . '/core/debug.php';
 require_once BASE_PATH . '/core/utils.php';
@@ -103,7 +118,6 @@ foreach ($candidates as $candidate) {
 if ($selectedPage === null) {
     $notFound();
 }
-
 
 // Buffer the page so components can still set response headers after output
 // has been written (the user header emits the CSP this way).

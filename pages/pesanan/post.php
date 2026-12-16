@@ -11,16 +11,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 $session = Session::is_auth('/login');
 $userId = (int) ($session['user_id'] ?? 0);
 
-/** Postgres RAISE EXCEPTION text, without the SQLSTATE wrapper. */
-function db_message(PDOException $error): string
-{
-    if (preg_match('/ERROR:\s*(.+)$/s', $error->getMessage(), $matches) === 1) {
-        return trim($matches[1]);
-    }
-
-    return 'Terjadi kesalahan database.';
-}
-
 /** The purchase row, once the actor is proven to be one of its two parties. */
 function purchase_for_actor(int $purchaseId, int $actorId): array
 {
@@ -146,6 +136,7 @@ function handle(): void
     } catch (InvalidArgumentException $error) {
         flash('error', $error->getMessage());
     } catch (PDOException $error) {
+        error_log($error->getMessage());
         flash('error', db_message($error));
     } catch (Throwable $error) {
         error_log($error->getMessage());

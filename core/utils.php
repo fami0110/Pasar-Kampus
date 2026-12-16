@@ -91,6 +91,20 @@ function format_rupiah(int|float $number): string
     return 'Rp. ' . number_format($number, 0, ',', '.');
 }
 
+/**
+ * Postgres RAISE EXCEPTION text (SQLSTATE P0001) for the flasher; any other
+ * database error stays generic so internals never reach the user.
+ */
+function db_message(PDOException $error): string
+{
+    if ($error->getCode() === 'P0001'
+        && preg_match('/ERROR:\s*([^\r\n]+)/', $error->getMessage(), $matches) === 1) {
+        return trim($matches[1]);
+    }
+
+    return 'Terjadi kesalahan database.';
+}
+
 function format_tanggal(string $datetime): string
 {
     $time = strtotime($datetime);

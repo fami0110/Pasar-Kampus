@@ -59,7 +59,17 @@ function handle(): void
         redirect($failureUrl, 303);
     }
 
-    process();
+    try {
+        process();
+    } catch (InvalidArgumentException $error) {
+        flash('error', $error->getMessage());
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+        flash('error', db_message($error));
+    } catch (Throwable $error) {
+        error_log($error->getMessage());
+        flash('error', 'Terjadi kesalahan server.');
+    }
     redirect($failureUrl, 303);
 }
 

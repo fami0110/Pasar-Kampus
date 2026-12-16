@@ -314,3 +314,335 @@
 		hidden.value = '';
 	}
 })();
+
+/* Default COD location map: mirrors step 5 of /my, fed by the current
+   kecamatan/kelurahan and the same geocode proxy. */
+(() => {
+	const mapEl = document.getElementById('profileMap');
+	const latInput = document.getElementById('profileMapLat');
+	const lngInput = document.getElementById('profileMapLng');
+	const hint = document.getElementById('profileMapHint');
+	const areaLabelEl = document.getElementById('profileMapArea');
+	const clearButton = document.getElementById('profileMapClear');
+	const districtInput = document.getElementById('profile-district');
+	const subdistrictInput = document.getElementById('profile-subdistrict');
+	const districtValue = document.getElementById('districtValue');
+	const subdistrictValue = document.getElementById('subdistrictValue');
+
+	if (!mapEl || !latInput || !lngInput || !hint || !areaLabelEl || !clearButton || !districtValue || !subdistrictValue) {
+		return;
+	}
+
+	if (!window.L) {
+		hint.textContent = 'Peta tidak dapat dimuat.';
+		return;
+	}
+
+	const defaultLat = Number(mapEl.dataset.defaultLat);
+	const defaultLng = Number(mapEl.dataset.defaultLng);
+	const geocode = mapEl.dataset.geocode || '';
+	const savedLatRaw = (mapEl.dataset.lat || '').trim();
+	const savedLngRaw = (mapEl.dataset.lng || '').trim();
+	const savedLat = savedLatRaw === '' ? null : Number(savedLatRaw);
+	const savedLng = savedLngRaw === '' ? null : Number(savedLngRaw);
+	const hasSaved = savedLat !== null && savedLng !== null && Number.isFinite(savedLat) && Number.isFinite(savedLng);
+
+	const AREA_STYLE = { color: '#f59e0b', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.15 };
+	const swal = window.Swal ? window.Swal.mixin({
+		heightAuto: false,
+		confirmButtonColor: '#1D356D',
+		cancelButtonColor: '#64748B',
+		reverseButtons: true,
+		focusCancel: true
+	}) : null;
+
+	const map = L.map(mapEl, { scrollWheelZoom: false }).setView(
+		hasSaved ? [savedLat, savedLng] : [defaultLat, defaultLng],
+		hasSaved ? 16 : 12
+	);
+	// Scroll-zoom arms on interaction and disarms on any click outside the map,
+	// so a wheel gesture aimed at the page still scrolls the page. Capture
+	// phase is required: Leaflet stops propagation for clicks on markers and
+	// controls, which would otherwise never reach the container. Focus
+	// listeners also arm it, so a keyboard user gets it by tabbing in.
+	const mapBox = map.getContainer();
+	const armZoom = () => map.scrollWheelZoom.enable();
+	const disarmZoom = () => map.scrollWheelZoom.disable();
+	document.addEventListener('mousedown', (event) => {
+		if (mapBox.contains(event.target)) {
+			armZoom();
+		} else {
+			disarmZoom();
+		}
+	}, true);
+	mapBox.addEventListener('focusin', armZoom);
+	mapBox.addEventListener('focusout', (event) => {
+		if (!mapBox.contains(event.relatedTarget)) {
+			disarmZoom();
+		}
+	});
+	L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+		maxZoom: 19,
+		attribution: '&copy; OpenStreetMap'
+	}).addTo(map);
+
+	let marker = null;
+	let dragOrigin = null;
+	let areaLayer = null;
+	let areaData = null;
+	let areaLabel = '';
+	let areaRequest = null;
+	let areaSeq = 0;
+	let confirming = false;
+
+	const inRing = (lng, lat, ring) => {
+		let inside = false;
+		for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+			const [xi, yi] = ring[i];
+			const [xj, yj] = ring[j];
+			if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
+				inside = !inside;
+			}
+		}
+		return inside;
+	};
+
+	const inPolygon = (lng, lat, rings) => {
+		if (!Array.isArray(rings) || rings.length === 0 || !inRing(lng, lat, rings[0])) return false;
+		return !rings.slice(1).some((hole) => inRing(lng, lat, hole));
+	};
+
+	const isInsideArea = (lat, lng) => {
+		if (!areaData) return true;
+		const { geojson, bounds } = areaData;
+		if (geojson) {
+			const polygons = geojson.type === 'Polygon' ? [geojson.coordinates] : geojson.coordinates;
+			return polygons.some((rings) => inPolygon(lng, lat, rings));
+		}
+		if (Array.isArray(bounds) && bounds.length === 2) {
+			return lat >= bounds[0][0] && lat <= bounds[1][0] && lng >= bounds[0][1] && lng <= bounds[1][1];
+		}
+		return true;
+	};
+
+	const confirmOutside = () => {
+		const text = 'Titik yang kamu set berada di luar area daerah kamu. Yakin untuk melanjutkan?';
+		if (!swal) {
+			return Promise.resolve(window.confirm(text));
+		}
+		return swal.fire({
+			icon: 'warning',
+			title: 'Titik di luar area',
+			text: text,
+			showCancelButton: true,
+			confirmButtonText: 'Ya, lanjutkan',
+			cancelButtonText: 'Batal'
+		}).then((result) => result.isConfirmed);
+	};
+
+	const areaHint = () => (areaLabel === ''
+		? 'Belum ada titik. Klik peta untuk menandai.'
+		: 'Klik peta untuk menandai titik di dalam area.');
+
+	const removeArea = () => {
+		areaData = null;
+		areaLabel = '';
+		if (areaLayer) {
+			map.removeLayer(areaLayer);
+			areaLayer = null;
+		}
+		areaLabelEl.hidden = true;
+		areaLabelEl.textContent = '';
+	};
+
+	const clearArea = () => {
+		areaSeq += 1;
+		areaRequest = null;
+		removeArea();
+	};
+
+	const drawArea = (data) => {
+		areaData = { geojson: data.geojson || null, bounds: data.bounds || null };
+		areaLabel = data.label || '';
+
+		if (areaLayer) {
+			map.removeLayer(areaLayer);
+			areaLayer = null;
+		}
+
+		if (data.geojson) {
+			areaLayer = L.geoJSON(data.geojson, { style: AREA_STYLE, interactive: false }).addTo(map);
+		} else if (Array.isArray(data.bounds) && data.bounds.length === 2) {
+			areaLayer = L.rectangle(data.bounds, Object.assign({ interactive: false }, AREA_STYLE)).addTo(map);
+		}
+
+		areaLabelEl.hidden = areaLabel === '';
+		areaLabelEl.textContent = areaLabel === '' ? '' : 'Area: ' + areaLabel;
+
+		if (!marker) {
+			if (areaLayer) {
+				map.fitBounds(areaLayer.getBounds(), { padding: [16, 16], maxZoom: 16 });
+			} else {
+				map.setView([data.lat, data.lng], 14);
+			}
+			hint.textContent = areaHint();
+		} else {
+			const position = marker.getLatLng();
+			hint.textContent = 'Titik: ' + position.lat.toFixed(5) + ', ' + position.lng.toFixed(5);
+		}
+	};
+
+	const loadArea = () => {
+		const parts = [];
+		const kelurahan = (subdistrictValue.value || '').trim();
+		const kecamatan = (districtValue.value || '').trim();
+		if (kelurahan !== '') {
+			parts.push(kelurahan);
+		}
+		if (kecamatan !== '') {
+			parts.push(kecamatan);
+		}
+
+		if (parts.length === 0) {
+			clearArea();
+			if (!marker) {
+				hint.textContent = areaHint();
+			}
+			return Promise.resolve();
+		}
+
+		parts.push('Malang', 'Jawa Timur', 'Indonesia');
+		const query = parts.join(', ');
+		const seq = ++areaSeq;
+
+		const request = fetch(geocode + '?area=1&q=' + encodeURIComponent(query), {
+			headers: { 'Accept': 'application/json' }
+		}).then((response) => {
+			if (!response.ok) {
+				throw new Error('HTTP ' + response.status);
+			}
+			return response.json();
+		}).then((data) => {
+			if (seq !== areaSeq) {
+				return;
+			}
+			if (!data || data.lat === undefined || data.lng === undefined) {
+				throw new Error('empty');
+			}
+			drawArea(data);
+		}).catch((error) => {
+			if (seq !== areaSeq) {
+				return;
+			}
+			console.error(error);
+			removeArea();
+			if (!marker) {
+				hint.textContent = 'Area tidak ditemukan.';
+			}
+		}).finally(() => {
+			if (seq === areaSeq) {
+				areaRequest = null;
+			}
+		});
+		areaRequest = request;
+		return request;
+	};
+
+	const createMarker = (lat, lng) => {
+		marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+		marker.on('dragstart', () => {
+			const position = marker.getLatLng();
+			dragOrigin = { lat: position.lat, lng: position.lng };
+		});
+		marker.on('dragend', () => {
+			const position = marker.getLatLng();
+			const origin = dragOrigin;
+			dragOrigin = null;
+			setPoint(position.lat, position.lng, { recenter: false, origin: origin });
+		});
+	};
+
+	const applyPoint = (lat, lng, recenter) => {
+		if (!marker) {
+			createMarker(lat, lng);
+		} else {
+			marker.setLatLng([lat, lng]);
+		}
+		latInput.value = String(lat);
+		lngInput.value = String(lng);
+		hint.textContent = 'Titik: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+		clearButton.hidden = false;
+		if (recenter) {
+			map.setView([lat, lng], 16);
+		}
+	};
+
+	/* A click outside the domisili area asks first, exactly like the meeting
+	   point map on /pesanan/detail. Cancelling keeps the previous point. */
+	async function setPoint(lat, lng, options = {}) {
+		if (confirming) {
+			return;
+		}
+		if (areaRequest) {
+			try {
+				await areaRequest;
+			} catch (error) {
+				// No area to compare against; the point is accepted.
+			}
+		}
+		if (confirming) {
+			return;
+		}
+		if (!isInsideArea(lat, lng)) {
+			confirming = true;
+			const proceed = await confirmOutside();
+			confirming = false;
+			if (!proceed) {
+				if (options.origin && marker) {
+					marker.setLatLng([options.origin.lat, options.origin.lng]);
+				}
+				return;
+			}
+		}
+		applyPoint(lat, lng, options.recenter !== false);
+	}
+
+	clearButton.addEventListener('click', () => {
+		if (marker) {
+			map.removeLayer(marker);
+			marker = null;
+		}
+		latInput.value = '';
+		lngInput.value = '';
+		clearButton.hidden = true;
+		if (areaLayer) {
+			map.fitBounds(areaLayer.getBounds(), { padding: [16, 16], maxZoom: 16 });
+		} else {
+			map.setView([defaultLat, defaultLng], 12);
+		}
+		hint.textContent = areaHint();
+	});
+
+	map.on('click', (event) => {
+		setPoint(event.latlng.lat, event.latlng.lng, { recenter: true });
+	});
+
+	if (districtInput) {
+		districtInput.addEventListener('combobox:select', () => {
+			loadArea();
+		});
+	}
+	if (subdistrictInput) {
+		subdistrictInput.addEventListener('combobox:select', () => {
+			loadArea();
+		});
+	}
+
+	if (hasSaved) {
+		createMarker(savedLat, savedLng);
+		hint.textContent = 'Titik: ' + savedLat.toFixed(5) + ', ' + savedLng.toFixed(5);
+		clearButton.hidden = false;
+	}
+
+	loadArea();
+})();

@@ -68,11 +68,11 @@ function handle(): void
     } catch (InvalidArgumentException $error) {
         flash('error', $error->getMessage());
     } catch (PDOException $error) {
+        error_log($error->getMessage());
         if ($error->getCode() === '23505') {
             flash('error', 'Data dengan nilai unik tersebut sudah ada.');
         } else {
-            error_log($error->getMessage());
-            flash('error', 'Terjadi kesalahan database.');
+            flash('error', db_message($error));
         }
     } catch (Throwable $error) {
         error_log($error->getMessage());
